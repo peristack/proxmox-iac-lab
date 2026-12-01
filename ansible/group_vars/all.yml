@@ -1,0 +1,16 @@
+# Example values: adapt them to your network.
+timezone: Europe/Madrid
+
+# Central rsyslog collector (it is also the Ansible control node)
+collector_ip: 10.10.10.4
+# File that holds the $AllowedSender lines (loaded before the input() modules)
+collector_allowed_file: /etc/rsyslog.d/05-allowed.conf
+# Senders the collector already accepted before this project; the web servers are added to them
+syslog_allowed_fixed: [127.0.0.1, 10.10.10.1]
+
+# Elastic Stack / Fleet
+elastic_version: 8.19.24          # must match the stack version
+elastic_server_ip: 10.10.10.2
+fleet_host: fleet.lab.internal
+fleet_url: "https://{{ fleet_host }}:8220"
+elastic_ca_src: /etc/ssl/lab/elastic-ca.crt   # path on the control node

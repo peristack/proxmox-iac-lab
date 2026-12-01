@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  opentofu:
+    name: OpenTofu fmt & validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: opentofu/setup-opentofu@v1
+      - run: tofu fmt -check -recursive
+      - run: tofu -chdir=opentofu init -backend=false
+      - run: tofu -chdir=opentofu validate
+
+  ansible:
+    name: Ansible lint & syntax
+    runs-on: ubuntu-latest
+    env:
+      # No secrets in the repo: a dummy vault password is enough for linting
+      ANSIBLE_VAULT_PASSWORD_FILE: /tmp/vault-pass
+    defaults:
+      run:
+        working-directory: ansible
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ansible ansible-lint yamllint
+      - run: echo dummy > /tmp/vault-pass
+      - run: yamllint ..
+      - run: ansible-lint
+      - name: Syntax check (with a sample inventory)
+        run: |
+          cat > ci-inventory.yml <<'EOF'
+          all:
+            children:
+              web: {hosts: {web-01: {ansible_host: 10.0.0.22}}}
+              collector: {hosts: {control: {ansible_connection: local}}}
+              routers: {hosts: {gw-router: {ansible_host: 10.0.0.1}}}
+          EOF
+          ansible-playbook -i ci-inventory.yml --syntax-check site.yml router.yml

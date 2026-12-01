@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (ignored by Git) and adapt to your lab.
+proxmox_endpoint    = "https://10.10.10.9:8006/"
+network_prefix      = "10.10.10"
+ssh_public_key_path = "~/.ssh/iac_lab.pub"
+
+containers = {
+  "web-01" = { vmid = 202, host = 22, memory = 1024 }
+  "web-02" = { vmid = 203, host = 23, memory = 1024 }
+}

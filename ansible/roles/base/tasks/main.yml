@@ -1,0 +1,30 @@
+- name: Time zone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+- name: Basic packages
+  ansible.builtin.apt:
+    name: [rsyslog, curl, jq, gnupg, ca-certificates]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: SSH only with keys
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh
+
+- name: Forward the logs to the central syslog collector
+  ansible.builtin.template:
+    src: 90-forward.conf.j2
+    dest: /etc/rsyslog.d/90-forward.conf
+    mode: "0644"
+  notify: Restart rsyslog
+
+- name: Message of the day
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/motd
+    mode: "0644"

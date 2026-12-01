@@ -1,0 +1,3 @@
+- name: Check and restart rsyslog
+  ansible.builtin.shell: rsyslogd -N1 && systemctl restart rsyslog   # never restart with a broken config
+  changed_when: true

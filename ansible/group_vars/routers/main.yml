@@ -1,0 +1,19 @@
+# Desired state of the router: only these entries are managed.
+router_api_user: ansible
+router_ca_path: "{{ playbook_dir }}/router-ca.crt"   # router CA, exported from RouterOS (ignored by Git)
+
+router_identity: gw-router
+
+router_snmp_communities:
+  - name: monitoring
+    addresses: 10.10.10.0/24
+    read-access: true
+    write-access: false
+
+router_logging_actions:
+  - { name: collector, target: remote, remote: 10.10.10.4, remote-port: 514 }
+  - { name: elastic, target: remote, remote: 10.10.10.2, remote-port: 5514 }
+
+router_flow_collectors: [10.10.10.4, 10.10.10.2]
+
+router_insecure_services: [telnet, ftp, www]

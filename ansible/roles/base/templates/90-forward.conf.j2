@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Forward everything to the central collector, TCP, queueing while it is down
+# RFC 5424 format: the timestamp carries the time zone offset
+*.* action(type="omfwd" target="{{ collector_ip }}" port="514" protocol="tcp"
+           template="RSYSLOG_SyslogProtocol23Format"
+           queue.type="LinkedList" queue.size="10000"
+           action.resumeRetryCount="-1")

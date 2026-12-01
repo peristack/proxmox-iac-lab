@@ -1,0 +1,20 @@
+# OpenTofu: state (describes the real infrastructure), provider cache, plans, real variables
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+terraform.tfvars
+
+# Ansible: generated inventory and secrets (only the *.example files are versioned)
+ansible/inventory.yml
+ansible/group_vars/**/vault.yml
+*.retry
+
+# Certificates, keys and router exports
+*.crt
+*.pem
+*.key
+*.rsc
+
+# Local run logs
+logs/

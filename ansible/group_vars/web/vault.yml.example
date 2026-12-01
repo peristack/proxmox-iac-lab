@@ -1,0 +1,4 @@
+# Create the real file (ignored by Git) with:
+#   ansible-vault encrypt_string --name fleet_enrollment_token   > group_vars/web/vault.yml
+# The token comes from Fleet (Agent policies -> Enrollment tokens) and is 60 characters long.
+fleet_enrollment_token: CHANGE_ME

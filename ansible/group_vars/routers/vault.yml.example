@@ -1,0 +1,3 @@
+# Create the real file (ignored by Git) with:
+#   ansible-vault encrypt_string --name router_password   > group_vars/routers/vault.yml
+router_password: CHANGE_ME

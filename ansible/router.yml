@@ -1,0 +1,68 @@
+# router.yml - our part of a shared MikroTik router, as desired state.
+# Only the entries listed in group_vars/routers are managed: everything else on the
+# router (other teams' SNMP, NTP, traps, flow targets...) is never touched.
+- name: Gateway router (RouterOS API over TLS)
+  hosts: routers
+  gather_facts: false
+  connection: local # the API modules run on the control node
+  module_defaults:
+    group/community.routeros.api:
+      hostname: "{{ ansible_host }}"
+      username: "{{ router_api_user }}"
+      password: "{{ router_password }}"
+      tls: true
+      validate_certs: true
+      ca_path: "{{ router_ca_path }}"
+
+  tasks:
+    - name: Identity
+      community.routeros.api_modify:
+        path: system identity
+        data:
+          - name: "{{ router_identity }}"
+
+    - name: SNMP communities (only ours)
+      community.routeros.api_modify:
+        path: snmp community
+        handle_absent_entries: ignore # leave the other communities alone
+        handle_entries_content: ignore # and the fields not listed here
+        data: "{{ router_snmp_communities }}"
+
+    - name: Remote logging actions
+      community.routeros.api_modify:
+        path: system logging action
+        handle_absent_entries: ignore
+        handle_entries_content: ignore
+        data: "{{ router_logging_actions }}"
+
+    - name: Flow export targets (found by address, only these)
+      community.routeros.api_find_and_modify:
+        path: ip traffic-flow target
+        find:
+          dst-address: "{{ item }}"
+        values:
+          port: 2055
+          version: ipfix
+        require_matches_min: 1
+      loop: "{{ router_flow_collectors }}"
+
+    - name: Plain-text API off (Ansible uses api-ssl)
+      community.routeros.api_modify:
+        path: ip service
+        handle_absent_entries: ignore
+        handle_entries_content: ignore
+        data:
+          - { name: api, disabled: true }
+
+    - name: Read the services
+      community.routeros.api_info:
+        path: ip service
+        hide_defaults: false # otherwise "disabled: false" is simply missing
+      register: services
+
+    - name: Report insecure services that are still on
+      ansible.builtin.debug:
+        msg: "FINDING: {{ item.name }} (port {{ item.port }}) is enabled"
+      loop: "{{ services.result | selectattr('name', 'in', router_insecure_services) | rejectattr('disabled') | list }}"
+      loop_control:
+        label: "{{ item.name }}"

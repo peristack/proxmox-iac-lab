@@ -1,0 +1,6 @@
+collections:
+  - name: community.general
+    version: ">=11.0.0"
+  - name: community.routeros
+    version: ">=3.10.0"
+  - name: ansible.posix

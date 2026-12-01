@@ -1,0 +1,15 @@
+- name: Wait until the new servers answer (a started container is not yet on the network)
+  hosts: web
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 120
+
+- name: The central collector accepts the new servers
+  hosts: collector
+  roles: [collector]
+
+- name: Base configuration and monitoring agent on every server
+  hosts: web
+  roles: [base, elastic_agent]

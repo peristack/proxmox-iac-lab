@@ -1,0 +1,9 @@
+- name: Accept syslog from the servers of the inventory
+  ansible.builtin.lineinfile:
+    path: "{{ collector_allowed_file }}"
+    regexp: '^\$AllowedSender {{ item }},'
+    line: "$AllowedSender {{ item }}, {{ allowed | join(', ') }}"
+  loop: [UDP, TCP]
+  vars:
+    allowed: "{{ syslog_allowed_fixed + (groups['web'] | map('extract', hostvars, 'ansible_host') | list) }}"
+  notify: Check and restart rsyslog

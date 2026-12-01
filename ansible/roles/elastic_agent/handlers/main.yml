@@ -1,0 +1,4 @@
+- name: Restart elastic-agent
+  ansible.builtin.service:
+    name: elastic-agent
+    state: restarted

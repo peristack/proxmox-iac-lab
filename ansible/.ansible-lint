@@ -1,0 +1,7 @@
+profile: production
+skip_list:
+  # The RouterOS connection arguments come from module_defaults (group/community.routeros.api),
+  # which ansible-lint does not resolve.
+  - args[module]
+exclude_paths:
+  - ci-inventory.yml

@@ -1,0 +1,53 @@
+- name: The name of the Elastic server
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ elastic_server_ip }} {{ fleet_host }}"
+
+- name: The internal CA (to verify Fleet Server)
+  ansible.builtin.copy:
+    src: "{{ elastic_ca_src }}"
+    dest: /etc/elastic-ca.crt
+    mode: "0644"
+
+- name: The Elastic repository
+  ansible.builtin.deb822_repository:
+    name: elastic-8.x
+    uris: https://artifacts.elastic.co/packages/8.x/apt
+    suites: stable
+    components: main
+    signed_by: https://artifacts.elastic.co/GPG-KEY-elasticsearch
+
+- name: Elastic Agent, the same version as the stack
+  ansible.builtin.apt:
+    name: "elastic-agent={{ elastic_version }}"
+    update_cache: true
+
+- name: Keep the agent at that version (apt upgrade must not move it)
+  ansible.builtin.dpkg_selections:
+    name: elastic-agent
+    selection: hold
+
+- name: Ask the agent whether it is enrolled
+  ansible.builtin.command: elastic-agent status --output json
+  register: elastic_agent_status
+  changed_when: false
+  failed_when: false
+
+# The package starts the agent in standalone mode, and that already creates
+# /etc/elastic-agent/fleet.enc: a file is not proof of enrollment, the agent is.
+- name: Enroll in Fleet (only if it is not enrolled)
+  ansible.builtin.command:
+    cmd: >-
+      elastic-agent enroll -f --url={{ fleet_url }}
+      --enrollment-token={{ fleet_enrollment_token }}
+      --certificate-authorities=/etc/elastic-ca.crt
+  when: "'Not enrolled' in elastic_agent_status.stdout"
+  changed_when: true # it only runs when the agent is not enrolled yet
+  no_log: true # the command line carries the enrollment token
+  notify: Restart elastic-agent
+
+- name: The agent runs, now and after a reboot
+  ansible.builtin.service:
+    name: elastic-agent
+    state: started
+    enabled: true
